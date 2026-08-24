@@ -21,13 +21,23 @@ def create_app():
     jwt.init_app(app)
     mail.init_app(app)
 
+    cors_origins = os.getenv("CORS_ORIGINS", "*")
+    if cors_origins == "*":
+        allowed_origins = "*"
+    else:
+        allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
+
     cors.init_app(
-    app,
-    resources={r"/api/*": {"origins": ["http://localhost:5173", "http://127.0.0.1:5173"]}},
-    supports_credentials=True,
-    allow_headers=["Content-Type", "Authorization"],
-    methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-)
+        app,
+        resources={r"/api/*": {"origins": allowed_origins}},
+        supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    )
+
+    with app.app_context():
+        from . import models  # ensures models are loaded
+        db.create_all()
 
 
     # blueprints
