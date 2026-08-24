@@ -1,5 +1,8 @@
 from datetime import datetime
-from .extensions import db, bcrypt
+try:
+    from .extensions import db, bcrypt
+except (ImportError, ValueError):
+    from extensions import db, bcrypt
 
 class User(db.Model):
     __tablename__ = "users"
@@ -93,4 +96,3 @@ class FailedEmail(db.Model):
     attempts = db.Column(db.Integer, default=0)
     status = db.Column(db.String(20), default="pending")  # pending / sent / failed
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-

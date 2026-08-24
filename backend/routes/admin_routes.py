@@ -1,11 +1,15 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from functools import wraps
-from ..extensions import db, mail
-from flask_mail import Message
-from ..models import User, DoctorProfile, PatientProfile, Appointment
 from datetime import datetime
-from flask_jwt_extended import jwt_required, get_jwt
+from flask_mail import Message
+
+try:
+    from ..extensions import db, mail
+    from ..models import User, DoctorProfile, PatientProfile, Appointment
+except (ImportError, ValueError):
+    from extensions import db, mail
+    from models import User, DoctorProfile, PatientProfile, Appointment
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 

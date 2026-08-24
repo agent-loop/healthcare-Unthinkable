@@ -1,9 +1,14 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from datetime import datetime
-from ..models import User, DoctorProfile, DoctorLeave, Appointment
-from ..extensions import db, mail
 from flask_mail import Message
+
+try:
+    from ..models import User, DoctorProfile, DoctorLeave, Appointment
+    from ..extensions import db, mail
+except (ImportError, ValueError):
+    from models import User, DoctorProfile, DoctorLeave, Appointment
+    from extensions import db, mail
 
 doctor_bp = Blueprint("doctor", __name__, url_prefix="/api/doctors")
 

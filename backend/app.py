@@ -1,13 +1,29 @@
+import os
+import sys
+
+# Ensure backend directory is in sys.path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
 from flask import Flask, jsonify
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
-from .config import Config
-from .extensions import db, bcrypt, jwt, cors, mail
-from .routes.auth_routes import auth_bp
-from .routes.doctor_routes import doctor_bp
-from .routes.appointment_routes import appointment_bp
-from .routes.ai_routes import ai_bp
-from .routes.admin_routes import admin_bp
+
+try:
+    from .config import Config
+    from .extensions import db, bcrypt, jwt, cors, mail
+    from .routes.auth_routes import auth_bp
+    from .routes.doctor_routes import doctor_bp
+    from .routes.appointment_routes import appointment_bp
+    from .routes.ai_routes import ai_bp
+    from .routes.admin_routes import admin_bp
+except (ImportError, ValueError):
+    from config import Config
+    from extensions import db, bcrypt, jwt, cors, mail
+    from routes.auth_routes import auth_bp
+    from routes.doctor_routes import doctor_bp
+    from routes.appointment_routes import appointment_bp
+    from routes.ai_routes import ai_bp
+    from routes.admin_routes import admin_bp
 
 load_dotenv()
 
@@ -36,9 +52,11 @@ def create_app():
     )
 
     with app.app_context():
-        from . import models  # ensures models are loaded
+        try:
+            from . import models
+        except (ImportError, ValueError):
+            import models
         db.create_all()
-
 
     # blueprints
     app.register_blueprint(auth_bp)
@@ -49,7 +67,10 @@ def create_app():
 
     # background scheduler
     try:
-        from .jobs import init_scheduler
+        try:
+            from .jobs import init_scheduler
+        except (ImportError, ValueError):
+            from jobs import init_scheduler
         init_scheduler(app)
     except Exception as e:
         print("Scheduler initialization error:", e)
@@ -64,9 +85,8 @@ def create_app():
 
     return app
 
+# Top-level WSGI entry point for Gunicorn / Render (gunicorn app:app)
+app = create_app()
+
 if __name__ == "__main__":
-    app = create_app()
-    with app.app_context():
-        from . import models  # ensures tables load
-        db.create_all()
     app.run(debug=True)

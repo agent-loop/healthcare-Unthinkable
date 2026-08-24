@@ -1,11 +1,18 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from datetime import datetime, timedelta, time
-from ..extensions import db, mail
 from flask_mail import Message
-from ..models import Appointment, User, DoctorProfile, DoctorLeave, FailedEmail
-from .ai_routes import generate_pre_visit_summary, generate_post_visit_summary
-from ..google_calendar import create_calendar_event, delete_calendar_event
+
+try:
+    from ..extensions import db, mail
+    from ..models import Appointment, User, DoctorProfile, DoctorLeave, FailedEmail
+    from .ai_routes import generate_pre_visit_summary, generate_post_visit_summary
+    from ..google_calendar import create_calendar_event, delete_calendar_event
+except (ImportError, ValueError):
+    from extensions import db, mail
+    from models import Appointment, User, DoctorProfile, DoctorLeave, FailedEmail
+    from routes.ai_routes import generate_pre_visit_summary, generate_post_visit_summary
+    from google_calendar import create_calendar_event, delete_calendar_event
 
 appointment_bp = Blueprint("appointment", __name__, url_prefix="/api/appointments")
 

@@ -7,12 +7,15 @@ scheduler = BackgroundScheduler()
 
 def init_scheduler(app):
     """Initialize background scheduler within Flask application context"""
-    from .models import Appointment, User, FailedEmail
-    from .extensions import mail, db
+    try:
+        from .models import Appointment, User, FailedEmail
+        from .extensions import mail, db
+    except (ImportError, ValueError):
+        from models import Appointment, User, FailedEmail
+        from extensions import mail, db
 
     def check_and_send_medication_reminders():
         with app.app_context():
-            # Find completed appointments with prescriptions
             completed_appts = Appointment.query.filter(
                 Appointment.status == "completed",
                 Appointment.prescription.isnot(None)
@@ -25,22 +28,20 @@ def init_scheduler(app):
                 if patient and patient.email and apt.prescription:
                     try:
                         msg = Message(
-                            subject="💊 Daily Medication Reminder - Unthinkable Health",
+                            subject="Medication Reminder - Unthinkable Health",
                             recipients=[patient.email],
                             body=f"""Dear {patient.name},
 
 This is your automated medication reminder from Unthinkable Health.
 
-Prescription Details (Dr. {doctor.name if doctor else 'your doctor'}):
+Prescription Details (Dr. {doctor.name if doctor else 'your physician'}):
 {apt.prescription}
 
-Please remember to take your medications as directed. If you experience any severe side effects, contact your doctor immediately.
+Please remember to take your medications as directed. If you experience any adverse effects, contact your clinic immediately.
 
-Stay Healthy!
-Unthinkable Health Team"""
+Unthinkable Health Clinical Care Team"""
                         )
                         mail.send(msg)
-                        print(f"Sent medication reminder email to {patient.email}")
                     except Exception as e:
                         print(f"Medication reminder email error for {patient.email}: {e}")
 
@@ -61,14 +62,13 @@ Unthinkable Health Team"""
                     )
                     mail.send(msg)
                     fe.status = "sent"
-                    print(f"✉️ Retried failed email to {fe.recipient} successfully.")
+                    print(f"Retried failed email to {fe.recipient} successfully.")
                 except Exception as e:
-                    print(f"⚠️ Retry failed for email to {fe.recipient}: {e}")
+                    print(f"Retry failed for email to {fe.recipient}: {e}")
                     if fe.attempts >= 5:
                         fe.status = "failed"
             db.session.commit()
 
-    # Add scheduled job every 12 hours for medication reminders
     if not scheduler.get_job('medication_reminders'):
         scheduler.add_job(
             id='medication_reminders',
@@ -78,7 +78,6 @@ Unthinkable Health Team"""
             replace_existing=True
         )
 
-    # Add scheduled job every 5 minutes for email retries
     if not scheduler.get_job('retry_failed_emails'):
         scheduler.add_job(
             id='retry_failed_emails',
@@ -92,4 +91,3 @@ Unthinkable Health Team"""
         scheduler.start()
         print("APScheduler Background Job Runner initialized with Medication Reminders & Email Retry Queue.")
         atexit.register(lambda: scheduler.shutdown())
-

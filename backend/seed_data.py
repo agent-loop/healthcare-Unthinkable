@@ -2,12 +2,18 @@ from datetime import datetime, timedelta
 import sys
 import os
 
-# Add parent directory to path
+# Add both current directory and parent directory to path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from backend.app import create_app
-from backend.extensions import db
-from backend.models import User, DoctorProfile, PatientProfile, Appointment, DoctorLeave
+try:
+    from backend.app import create_app
+    from backend.extensions import db
+    from backend.models import User, DoctorProfile, PatientProfile, Appointment, DoctorLeave
+except (ImportError, ValueError):
+    from app import create_app
+    from extensions import db
+    from models import User, DoctorProfile, PatientProfile, Appointment, DoctorLeave
 
 app = create_app()
 
